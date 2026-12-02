@@ -141,6 +141,26 @@ class TestStandardOptions(unittest.TestCase):
         self.assertEqual(0, result.exit_code, result.output)
         self.assertEqual(response.DEFAULT_TTL, response.get_default_ttl())
 
+    def test_send_size_does_not_follow_recv_size(self) -> None:
+        @click.command()
+        @cli.standard_options
+        def main(**kwargs):
+            cli.run(mock.Mock(), **kwargs)
+
+        runner = CliRunner()
+        with mock.patch("crossplane.function.cli.runtime.serve") as serve:
+            result = runner.invoke(
+                main, ["--max-recv-message-size", "16", "--insecure"]
+            )
+        self.assertEqual(0, result.exit_code, result.output)
+        self.assertEqual(
+            [
+                ("grpc.max_receive_message_length", 16 * 1024 * 1024),
+                ("grpc.max_send_message_length", 4 * 1024 * 1024),
+            ],
+            serve.call_args.kwargs["options"],
+        )
+
     def test_invalid_ttl_flag(self) -> None:
         @click.command()
         @cli.standard_options
