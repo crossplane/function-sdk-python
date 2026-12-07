@@ -16,6 +16,7 @@
 
 import enum
 import logging
+import sys
 
 import structlog
 
@@ -61,7 +62,7 @@ def configure(level: Level = Level.INFO) -> None:
             processors=[
                 *processors,
                 structlog.processors.TimeStamper(fmt="iso"),
-                structlog.dev.ConsoleRenderer(),
+                structlog.dev.ConsoleRenderer(colors=sys.stdout.isatty()),
             ]
         )
         return
