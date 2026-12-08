@@ -58,6 +58,8 @@ F = TypeVar("F", bound=Callable)
 
 DEFAULT_ADDRESS = "0.0.0.0:9443"
 DEFAULT_MAX_RECV_MESSAGE_SIZE = 4  # MB
+# Crossplane uses the gRPC client default, which rejects responses over 4 MB.
+DEFAULT_MAX_SEND_MESSAGE_SIZE = 4  # MB
 
 _UNIT_TO_SECONDS = {
     "s": 1,
@@ -140,10 +142,11 @@ def standard_options(func: F) -> F:
     @click.option(
         "--max-send-message-size",
         type=int,
-        default=None,
+        default=DEFAULT_MAX_SEND_MESSAGE_SIZE,
+        show_default=True,
         envvar="MAX_SEND_MESSAGE_SIZE",
         help="Maximum size of sent gRPC messages in MB. "
-        "Defaults to --max-recv-message-size.",
+        "Crossplane rejects responses larger than 4 MB.",
     )
     @click.option(
         "--max-recv-message-size",
@@ -207,7 +210,7 @@ def run(  # noqa: PLR0913
     tls_certs_dir: str | None,
     insecure: bool,
     max_recv_message_size: int,
-    max_send_message_size: int | None,
+    max_send_message_size: int,
     ttl: datetime.timedelta | None,
 ) -> None:
     """Start a composition function gRPC server with standard options."""
@@ -216,9 +219,6 @@ def run(  # noqa: PLR0913
 
     if ttl is not None:
         response.set_default_ttl(ttl)
-
-    if max_send_message_size is None:
-        max_send_message_size = max_recv_message_size
 
     options = [
         ("grpc.max_receive_message_length", max_recv_message_size * 1024 * 1024),
